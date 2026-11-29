@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NOVA AI | 3D WebGL Galaxy Observatory &amp; Gemini Assistant</title>
+  <meta name="description" content="Interactive 3D galaxy observatory powered by Python Flask, Three.js, GLSL GPU particle morphing, and Nova—a Gemini-powered astrophysics assistant.">
+  <link rel="stylesheet" href="/static/css/nova.css">
+</head>
+<body>
+  <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite" aria-label="Loading cosmic observatory">
+    <div class="loader-orb">
+      <div class="loader-ping"></div>
+      <div class="loader-ring"></div>
+      <div class="loader-core"></div>
+    </div>
+    <p class="loader-title">NOVA AI OBSERVATORY</p>
+    <p class="loader-sub">Initializing GLSL particle morph shaders...</p>
+  </div>
+
+  <div id="nova-viewport" class="nova-viewport" aria-hidden="true">
+    <div id="fallback-backdrop" class="fallback-backdrop hidden">
+      <div id="fallback-img-1" class="fallback-img fallback-img-1"></div>
+      <div id="fallback-img-2" class="fallback-img fallback-img-2"></div>
+      <canvas id="fallback-canvas" class="fallback-canvas"></canvas>
+    </div>
+    <div class="cosmic-vignette"></div>
+  </div>
+
+  <header class="site-header">
+    <nav class="navbar glass-panel" aria-label="Primary navigation">
+      <a href="#hero" class="brand">
+        <span class="brand-icon" aria-hidden="true">&#10022;</span>
+        <span class="brand-text">NOVA <span class="text-cyan">AI</span></span>
+      </a>
+
+      <div class="nav-links">
+        <a href="#hero">Observatory</a>
+        <a href="#explore">Sectors</a>
+        <a href="#journey">Space Journey</a>
+        <a href="#nova-ai">Nova AI</a>
+      </div>
+
+      <div class="nav-actions">
+        <button type="button" id="motion-toggle-btn" class="pill-btn" aria-pressed="false">
+          <span class="dot dot-cyan" id="motion-dot"></span>
+          <span id="motion-label">Motion</span>
+        </button>
+
+        <button type="button" id="nav-morph-pill" class="pill-btn pill-violet">
+          <span class="dot dot-cyan"></span>
+          <span id="nav-morph-text">G1 · 0%</span>
+        </button>
+
+        <button type="button" id="nav-nova-btn" class="primary-pill">
+          <span>&#10022; Nova</span>
+        </button>
+      </div>
+
+      <button type="button" id="mobile-menu-toggle" class="mobile-toggle" aria-expanded="false" aria-label="Toggle navigation menu">
+        &#9776;
+      </button>
+    </nav>
+
+    <div id="mobile-drawer" class="mobile-drawer glass-panel hidden">
+      <a href="#hero" class="mobile-link">Observatory</a>
+      <a href="#explore" class="mobile-link">Sectors</a>
+      <a href="#journey" class="mobile-link">Space Journey</a>
+      <a href="#nova-ai" class="mobile-link">Nova AI</a>
+      <div class="mobile-drawer-actions">
+        <button type="button" id="mobile-morph-btn" class="pill-btn pill-cyan">MORPH GALAXY</button>
+        <button type="button" id="mobile-motion-btn" class="pill-btn">Motion: Full</button>
+        <button type="button" id="mobile-nova-btn" class="primary-pill full-width">Launch Nova AI Chat</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <section id="hero" class="hero-section">
+      <div class="container hero-top-bar">
+        <div class="telemetry-pill glass-panel">
+          <span id="hero-galaxy-dot" class="dot dot-cyan"></span>
+          <span id="hero-galaxy-label">GALAXY I · ANDROMEDA CORE</span>
+          <span class="sep">|</span>
+          <span class="text-cyan" id="hero-morph-label">MORPH 0%</span>
+        </div>
+
+        <div class="telemetry-pill glass-panel">
+          <span class="text-cyan" id="renderer-status">52k GPU Particles</span>
+          <span class="sep">·</span>
+          <span class="text-violet" id="fps-readout">60 FPS</span>
+        </div>
+      </div>
+
+      <div class="container hero-center">
+        <div class="hero-copy">
+          <p class="eyebrow">
+            <span class="eyebrow-line"></span>
+            REAL-TIME GLSL MORPHING · GEMINI 4 HYDROGEN
+          </p>
+
+          <h1 class="hero-title">
+            Explore <span class="gradient-text">Living Galaxies</span> in 3D Space.
+          </h1>
+
+          <p class="hero-subtitle">
+            Watch <span id="particle-count-text">52,000</span> stellar particles and volumetric nebula clouds morph seamlessly on the GPU from a logarithmic spiral disc into a bipolar cosmic singularity—guided by <span class="text-cyan-light">Nova</span>, your multi-turn Gemini astrophysics companion.
+          </p>
+
+          <div class="hero-ctas">
+            <button type="button" id="hero-morph-btn" class="morph-btn">
+              <span>&#10023; MORPH GALAXY</span>
+              <span class="badge" id="hero-morph-dir">I &rarr; II</span>
+            </button>
+
+            <a href="#journey" class="secondary-btn">Start Space Journey &darr;</a>
+
+            <button type="button" id="hero-ask-btn" class="violet-btn">&#10022; Ask Nova</button>
+          </div>
+
+          <div class="sync-row">
+            <span>SYNC MODE: <strong id="sync-mode-label" class="text-cyan">Scroll Coupled</strong></span>
+            <button type="button" id="resume-scroll-btn" class="mini-pill hidden">
+              &#8634; Resume Scroll Sync
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="container hero-bottom-bar">
+        <div class="morph-gauge">
+          <div class="gauge-labels">
+            <span>Galaxy I</span>
+            <span id="gauge-pct" class="text-cyan">0%</span>
+            <span>Galaxy II</span>
+          </div>
+          <div class="gauge-track">
+            <div id="gauge-fill" class="gauge-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <a href="#explore" class="scroll-cue glass-panel">Scroll to Morph &darr;</a>
+      </div>
+    </section>
+
+    <section id="explore" class="section container">
+      <div class="section-header">
+        <div>
+          <p class="section-eyebrow text-cyan">DEEP-SPACE SECTORS</p>
+          <h2 class="section-title">Navigate Cosmic Formations</h2>
+        </div>
+        <p class="section-desc">
+          Select a sector to morph the live 3D particle field directly to that formation, or ask Nova for real-time astrophysical insights.
+        </p>
+      </div>
+
+      <div class="sectors-grid">
+        {% for sector in sectors %}
+        <article class="sector-card glass-panel {{ sector.accent }}" data-sector-id="{{ sector.id }}">
+          <div class="sector-head">
+            <div>
+              <span class="sector-code">{{ sector.code }}</span>
+              <h3 class="sector-name">{{ sector.name }}</h3>
+            </div>
+            <div class="sector-thumb">
+              <img src="{{ sector.image }}" alt="{{ sector.name }} cosmic formation" loading="lazy">
+            </div>
+          </div>
+
+          <p class="sector-summary">{{ sector.summary }}</p>
+
+          <div class="sector-metrics">
+            {% for metric in sector.metrics %}
+            <div>
+              <p class="metric-label">{{ metric.label }}</p>
+              <p class="metric-value">{{ metric.value }}</p>
+            </div>
+            {% endfor %}
+          </div>
+
+          <div class="sector-actions">
+            <button
+              type="button"
+              class="btn-sector-morph"
+              data-target-morph="{{ sector.target_morph }}"
+              data-sector-id="{{ sector.id }}"
+            >
+              Morph to Sector
+            </button>
+            <button
+              type="button"
+              class="btn-sector-ask"
+              data-target-morph="{{ sector.target_morph }}"
+              data-sector-id="{{ sector.id }}"
+              data-prompt="{{ sector.prompt }}"
+            >
+              &#10022; Ask Nova
+            </button>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="journey" class="section container">
+      <div class="journey-intro">
+        <p class="section-eyebrow text-violet">CINEMATIC SPACE JOURNEY</p>
+        <h2 class="section-title">Scroll-Synchronized GPU Morphing</h2>
+        <p class="section-desc">
+          Scrolling through these four phases continuously interpolates every particle's 3D coordinates, orbital velocity, and RGB spectrum inside the vertex shader.
+        </p>
+      </div>
+
+      <div class="journey-layout">
+        <div class="journey-sticky-col">
+          <div class="telemetry-console glass-panel">
+            <div class="console-top">
+              <span class="text-cyan console-tag">GPU MORPH TELEMETRY</span>
+              <span id="console-sync-badge" class="console-badge">SCROLL-SYNCED</span>
+            </div>
+
+            <div class="console-readout">
+              <div>
+                <p class="console-sub">CURRENT FORMATION</p>
+                <p id="console-formation" class="console-formation">Galaxy I · Spiral</p>
+              </div>
+              <div class="console-umorh-box">
+                <p class="console-sub">uMorph</p>
+                <p id="console-umorph" class="console-umorph">0.00</p>
+              </div>
+            </div>
+
+            <div class="console-progress">
+              <div class="gauge-labels">
+                <span>Andromeda Core (0.00)</span>
+                <span id="console-pct">0%</span>
+                <span>Vela Singularity (1.00)</span>
+              </div>
+              <div class="gauge-track gauge-track-lg">
+                <div id="console-fill" class="gauge-fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="console-stage-box">
+              <div class="console-stage-head">
+                <span id="console-stage-title" class="text-violet">STAGE 01 · Orbital Equilibrium</span>
+                <span id="console-stage-range" class="console-range">0% - 25%</span>
+              </div>
+              <p id="console-stage-telemetry" class="console-code">pos = position · color = #22D3EE -&gt; #3B82F6</p>
+            </div>
+
+            <div class="console-buttons">
+              <button type="button" id="journey-morph-btn" class="morph-btn full-width">
+                &#10023; MORPH GALAXY
+              </button>
+              <button type="button" id="journey-sync-btn" class="secondary-btn hidden">
+                &#8634; Sync Scroll
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="journey-chapters">
+          {% for stage in journey_chapters %}
+          <article
+            class="chapter-card glass-panel {% if loop.first %}is-active{% endif %}"
+            data-stage-index="{{ loop.index0 }}"
+            data-stage-title="STAGE {{ stage.step }} · {{ stage.title }}"
+            data-stage-range="{{ stage.range }}"
+            data-stage-telemetry="{{ stage.telemetry }}"
+          >
+            <div class="chapter-head">
+              <span class="chapter-step">&#10022; PHASE {{ stage.step }}</span>
+              <span class="chapter-range">{{ stage.range }}</span>
+            </div>
+            <h3 class="chapter-title">{{ stage.title }}</h3>
+            <p class="chapter-sub">{{ stage.subtitle }}</p>
+            <p class="chapter-desc">{{ stage.description }}</p>
+            <div class="chapter-code">{{ stage.telemetry }}</div>
+          </article>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section id="nova-ai" class="section container">
+      <div class="ai-intro-card glass-panel">
+        <div class="ai-intro-grid">
+          <div>
+            <p class="section-eyebrow text-cyan">MEET NOVA · AI COMPANION</p>
+            <h2 class="section-title">Your Astrophysics Guide Inside the Cosmos</h2>
+            <p class="section-desc">
+              Nova is a telemetry-aware AI companion powered by the Gemini Interactions API. Explore galactic dynamics, ask how the GLSL shaders compute helical curl trajectories, or discuss exoplanet formation across multi-turn sessions.
+            </p>
+
+            <div class="ai-features">
+              <div class="ai-feature-box">
+                <h4>Multi-Turn Memory</h4>
+                <p>Powered by Gemini 4 Hydrogen with stateful interaction chaining for coherent dialogue.</p>
+              </div>
+              <div class="ai-feature-box">
+                <h4>Live Telemetry Context</h4>
+                <p>Nova reads your active galaxy phase, morph progress, and selected sector in real time.</p>
+              </div>
+              <div class="ai-feature-box">
+                <h4>Secure Flask Streaming</h4>
+                <p>All responses stream over SSE from Python Flask while your API key stays server-side.</p>
+              </div>
+            </div>
+
+            <button type="button" id="launch-nova-intro-btn" class="primary-pill lg-pill">
+              &#10022; Launch Nova Interface
+            </button>
+          </div>
+
+          <div class="ai-prompt-panel">
+            <p class="prompt-panel-label">QUICK TELEMETRY QUERIES</p>
+            <p class="prompt-panel-sub">Select a prompt below to open Nova and stream a live Gemini response:</p>
+            <div class="prompt-list">
+              {% for prompt in starter_queries[:3] %}
+              <button type="button" class="quick-topic-btn" data-prompt="{{ prompt }}">
+                <span>{{ prompt }}</span>
+                <span class="text-cyan">&#10022;</span>
+              </button>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">&#10022;</span>
+          <span class="brand-text">NOVA <span class="text-cyan">AI</span></span>
+        </div>
+        <p class="footer-stack">Python Flask · Three.js · GLSL Particle Morphing · Gemini 4 Hydrogen</p>
+      </div>
+
+      <div class="footer-badges">
+        <span class="footer-pill">Renderer: <strong id="footer-renderer" class="text-cyan">WebGL GPU</strong></span>
+        <span class="footer-pill">Particles: <strong id="footer-particles" class="text-violet">52,000</strong></span>
+        <span class="footer-pill">Motion: <strong id="footer-motion">Full</strong></span>
+        <a href="#hero" class="footer-top-link">&uarr; Top</a>
+      </div>
+    </div>
+  </footer>
+
+  <button type="button" id="nova-chat-launcher" class="chat-launcher" aria-label="Open Nova AI Assistant">
+    <span class="launcher-dot"></span>
+    <span>&#10022; Ask Nova</span>
+  </button>
+
+  <aside id="nova-chat-panel" class="chat-panel glass-panel hidden" aria-label="Nova AI Cosmic Chatbot">
+    <div class="chat-top-bar"></div>
+    <div class="chat-header">
+      <div class="chat-identity">
+        <div class="chat-avatar" aria-hidden="true">&#10022;</div>
+        <div>
+          <div class="chat-title-row">
+            <h2>NOVA</h2>
+            <span id="chat-api-badge" class="api-badge">Gemini 4</span>
+          </div>
+          <p id="chat-telemetry-sub" class="chat-sub">Phase I · Spiral · 0% morphed</p>
+        </div>
+      </div>
+
+      <div class="chat-header-btns">
+        <button type="button" id="chat-clear-btn" title="Clear conversation" aria-label="Clear conversation">&#128465;</button>
+        <button type="button" id="chat-close-btn" title="Close Nova chat" aria-label="Close Nova chat">&#10005;</button>
+      </div>
+    </div>
+
+    <div id="chat-key-warning" class="chat-warning hidden">
+      Server <code>GEMINI_API_KEY</code> is not configured yet. Add it to <code>.env.local</code> or export it in your shell for live Gemini responses.
+    </div>
+
+    <div id="chat-messages" class="chat-messages">
+      <div class="msg-row msg-assistant">
+        <div class="msg-bubble">
+          Greetings, Explorer. I am <strong>Nova</strong>, your Gemini-powered astrophysics guide. Ask me about the <strong>Andromeda Core</strong>, the <strong>Vela Singularity</strong>, or the GLSL shaders morphing this cosmos.
+        </div>
+      </div>
+    </div>
+
+    <div id="chat-error-strip" class="chat-error-strip hidden">
+      <span id="chat-error-text"></span>
+      <button type="button" id="chat-retry-btn" class="retry-btn">Retry</button>
+    </div>
+
+    <div id="chat-starter-chips" class="chat-chips">
+      {% for prompt in starter_queries %}
+      <button type="button" class="chip-btn" data-prompt="{{ prompt }}">{{ prompt }}</button>
+      {% endfor %}
+    </div>
+
+    <form id="chat-form" class="chat-form">
+      <input
+        type="text"
+        id="chat-input"
+        placeholder="Ask Nova about the cosmos..."
+        autocomplete="off"
+      >
+      <button type="submit" id="chat-send-btn" aria-label="Send message">&#10148;</button>
+    </form>
+  </aside>
+
+  <script type="module" src="/static/js/main.js"></script>
+</body>
+</html>
